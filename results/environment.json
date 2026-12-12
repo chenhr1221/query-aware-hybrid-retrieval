@@ -1,0 +1,19 @@
+{
+  "platform": "Windows",
+  "python": "3.10.9",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "bm25_index_ms": {
+    "scifact": 1541.9361,
+    "nfcorpus": 1185.8152
+  },
+  "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "timing_device": "cpu",
+  "torch_threads": 4,
+  "packages": {
+    "torch": "2.5.1",
+    "numpy": "1.26.4",
+    "transformers": "4.49.0",
+    "requests": "2.32.5",
+    "matplotlib": "3.10.8"
+  }
+}

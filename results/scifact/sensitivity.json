@@ -1,0 +1,39 @@
+{
+  "similar_count": 67,
+  "similar_sharing_document": 66,
+  "dissimilar_count": 233,
+  "delta_excluding_similar": 0.01082317014581132,
+  "identical_judgment_clusters": 250,
+  "cluster_interval": [
+    -0.00457889094245659,
+    0.017931368534080415
+  ],
+  "changed_weight": 184,
+  "oracle_can_improve": 68,
+  "latency_ms_median_p95": {
+    "Adaptive": [
+      15.0547,
+      22.747339999999998
+    ],
+    "BM25": [
+      0.70375,
+      1.00616
+    ],
+    "Equal": [
+      14.23725,
+      20.584715
+    ],
+    "Fixed": [
+      14.487300000000001,
+      20.236699999999995
+    ],
+    "MiniLM": [
+      14.3001,
+      22.29844
+    ],
+    "RRF": [
+      15.00715,
+      21.08437
+    ]
+  }
+}
