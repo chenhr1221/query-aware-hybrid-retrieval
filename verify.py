@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import statistics
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
@@ -52,13 +53,14 @@ def verify(cache, results, name):
     stats = json.loads((root / "diagnostics.json").read_text())
     assert len(gold) == stats["test"] and len(docs) == stats["documents"]
     assert sum(map(len, gold.values())) == stats["test_judgments"]
-    scores = {}
+    scores, positives = {}, {}
     for row in records(root / "rankings.csv"):
         q, label = row["qid"], row["ranking"]
         ids = row["document_ids"].split()
         assert q in gold and len(ids) == len(set(ids)) == 10 and set(ids) <= docs
         assert (q, label) not in scores
         scores[q, label] = score(ids, gold[q])
+        positives[q, label] = set(ids) & gold[q].keys()
     assert len(scores) == 12 * len(gold)
     grid = records(root / "grid.csv")
     assert len(grid) == 11
@@ -95,6 +97,67 @@ def verify(cache, results, name):
         for k in metrics:
             match(sum(float(r[s["method"] + "_" + k]) for r in rows) / len(rows), s[k+"10"])
     print(name, len(scores), "rankings and", len(summary)*3, "summary metrics verified")
+    if (root / "robustness.json").exists():
+        extras(root, rows, scores, positives, fixed, stats)
+    else:
+        print("Supplement absent. Run robustness.py to generate the exploratory controls.")
+    if (root / "rrf_positive.json").exists():
+        extra = records(root/"rrf_positive.csv")
+        aggregate = json.loads((root/"rrf_positive.json").read_text())
+        assert len(extra) == len(rows)
+        for r, base in zip(extra, rows):
+            assert r["qid"] == base["qid"]
+            ids = r["document_ids"].split()
+            assert len(ids) == len(set(ids)) == 10 and set(ids) <= docs
+            for k, v in zip(metrics, score(ids,gold[r["qid"]])):
+                match(r[k], v)
+            match(float(base["Adaptive_ndcg"])-float(r["ndcg"]),r["adaptive_minus_positive_rrf"])
+        for k in metrics:
+            match(statistics.mean(float(r[k]) for r in extra),aggregate[k])
+        match(statistics.mean(float(r["adaptive_minus_positive_rrf"]) for r in extra),aggregate["difference"])
+        print(len(extra), "positive-only RRF rankings verified")
+
+
+def extras(root, rows, scores, positives, fixed, stats):
+    report = json.loads((root / "robustness.json").read_text())
+    controls = records(root / "controls.csv")
+    assert len(rows) == len(controls)
+    changed = Counter()
+    effects = defaultdict(list)
+    opportunity = Counter()
+    for r, c in zip(rows, controls):
+        q = r["qid"]
+        assert q == c["qid"]
+        for k in report["ndcg"]:
+            a = float(c[k + "_alpha"])
+            match(a * 10, round(a * 10))
+            match(scores[q, f"{a:.1f}"][0], c[k + "_ndcg"])
+        match(c["filtered_fixed_alpha"], report["filtered_fixed_weight"])
+        delta = float(r["adaptive_minus_fixed"])
+        can_improve = float(r["oracle_ndcg"]) - float(r["Fixed_ndcg"]) > 1e-12
+        assert int(c["opportunity"]) == int(can_improve)
+        opportunity[can_improve] += 1
+        effects[can_improve].append(delta)
+        if abs(delta) > 1e-12:
+            same = positives[q, f"{fixed:.1f}"] == positives[q, f"{float(r['alpha']):.1f}"]
+            changed["same" if same else "different"] += 1
+    for k, v in report["ndcg"].items():
+        match(statistics.mean(float(r[k+"_ndcg"]) for r in controls), v)
+    match(report["ndcg"]["filtered_adaptive"]-report["ndcg"]["filtered_fixed"],report["filtered_delta"])
+    assert opportunity[True] == report["opportunities"]
+    assert sum(x < -1e-12 for x in effects[False]) == report["losses_without_opportunity"]
+    for flag, val in zip([True, False], report["contributions"]):
+        match(sum(effects[flag]) / len(rows), val)
+    match(sum(report["contributions"]),stats["paired"]["Fixed"]["mean"])
+    draws = records(root / "refits.csv")
+    assert len(draws) == report["repetitions"] == 10000
+    counts = Counter(round(10*float(t["fixed_alpha"])) for t in draws)
+    assert [counts[j] for j in range(11)] == report["fixed_counts"]
+    pct = statistics.quantiles([float(t["adaptive_minus_fixed"]) for t in draws],
+                               n=1000, method="inclusive")
+    for j, num in zip([24, 499, 974], report["refit_percentiles"]):
+        match(pct[j], num)
+    print("Supplement verified. nDCG changes by judged-positive set:", dict(changed))
 
 
 if __name__ == "__main__":

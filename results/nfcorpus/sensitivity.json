@@ -1,4 +1,7 @@
 {
+  "no_shared_positive": 0,
+  "no_shared_interval": null,
+  "no_shared_delta": null,
   "similar_count": 1,
   "similar_sharing_document": 1,
   "dissimilar_count": 322,

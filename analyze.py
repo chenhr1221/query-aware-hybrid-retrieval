@@ -32,6 +32,13 @@ def sensitivity(name, cache, root):
     tokens = {k: set(re.findall(r"[^\W_]+", v)) for k, v in norm.items()}
     rows = records(root / "queries.csv")
     delta = np.array([float(r["adaptive_minus_fixed"]) for r in rows])
+    seen = {d for judgments in train.values() for d in judgments}
+    disjoint = np.array([not seen.intersection(test[r["qid"]]) for r in rows])
+    subset = delta[disjoint]
+    interval = None
+    if len(subset):
+        samples = np.random.default_rng(2026).integers(0, len(subset), (10000,len(subset)))
+        interval = np.percentile(subset[samples].mean(1),[2.5,97.5]).tolist()
     similar, shared, clusters = [], 0, defaultdict(list)
     for i, row in enumerate(rows):
         q = row["qid"]
@@ -49,7 +56,9 @@ def sensitivity(name, cache, root):
         timing[r["method"]].append(float(r["ms"]))
     assert all(len(x) == 100 for x in timing.values())
     moments = {k: np.percentile(v, [50, 95]).tolist() for k, v in sorted(timing.items())}
-    out = dict(similar_count=sum(similar), similar_sharing_document=shared,
+    out = dict(no_shared_positive=len(subset), no_shared_interval=interval,
+               no_shared_delta=float(subset.mean()) if len(subset) else None,
+               similar_count=sum(similar), similar_sharing_document=shared,
                dissimilar_count=len(similar)-sum(similar),
                delta_excluding_similar=float(delta[~np.array(similar)].mean()),
                identical_judgment_clusters=len(clusters), cluster_interval=ci.tolist(),

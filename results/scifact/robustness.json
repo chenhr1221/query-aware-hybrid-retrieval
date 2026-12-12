@@ -1,0 +1,37 @@
+{
+  "filtered_train": 737,
+  "filtered_fixed_weight": 0.30000000000000004,
+  "ndcg": {
+    "query_only": 0.7134478454946395,
+    "gaps_only": 0.7208304283681289,
+    "filtered_fixed": 0.7164184821551745,
+    "filtered_adaptive": 0.7190476447331406
+  },
+  "filtered_delta": 0.002629162577966081,
+  "opportunities": 68,
+  "losses_without_opportunity": 9,
+  "contributions": [
+    0.013237844726532196,
+    -0.006753470633442841
+  ],
+  "repetitions": 10000,
+  "seed": 912,
+  "refit_percentiles": [
+    -0.010232224273083058,
+    0.002653198333282498,
+    0.017395422539229762
+  ],
+  "fixed_counts": [
+    0,
+    0,
+    42,
+    7715,
+    2223,
+    20,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}
